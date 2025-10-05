@@ -1,6 +1,7 @@
 {
   "name": "aiagentsmcp",
   "version": "1.0.0",
+  "description": "Playwright testing project for AI agents and web automation",
   "main": "index.js",
   "scripts": {
     "test": "playwright test",
@@ -8,12 +9,21 @@
     "test:ui": "playwright test --ui",
     "test:debug": "playwright test --debug",
     "test:report": "playwright show-report",
-    "test:codegen": "playwright codegen"
+    "test:codegen": "playwright codegen",
+    "test:register": "playwright test --headed tests/rahul-shetty-register.spec.js",
+    "test:register:debug": "playwright test --headed --debug tests/rahul-shetty-register.spec.js",
+    "test:signin": "playwright test --headed -g \"Sign in with letsmailpriyanandhini account\"",
+    "test:signin:debug": "playwright test --headed --debug -g \"Sign in with letsmailpriyanandhini account\"",
+    "test:complete": "playwright test --headed --project=chromium tests/complete-ecommerce-flow.spec.js",
+    "test:complete:debug": "playwright test --headed --debug --project=chromium tests/complete-ecommerce-flow.spec.js",
+    "test:shetty": "playwright test --headed --project=chromium tests/rahul-shetty-ecommerce.spec.js",
+    "test:shetty:debug": "playwright test --headed --debug --project=chromium tests/rahul-shetty-ecommerce.spec.js",
+    "test:shetty:iphone": "playwright test --headed --project=chromium -g \"Login with letsmailpriyanandhini and add IPHONE to cart\"",
+    "test:shetty:products": "playwright test --headed --project=chromium -g \"Login and browse all products\""
   },
-  "keywords": ["playwright", "testing", "automation"],
+  "keywords": ["playwright", "testing", "automation", "registration", "e-commerce"],
   "author": "",
   "license": "ISC",
-  "description": "Playwright testing project for AI agents",
   "devDependencies": {
     "@playwright/test": "^1.55.1",
     "@types/node": "^24.6.2"

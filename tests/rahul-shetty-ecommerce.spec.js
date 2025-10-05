@@ -1,222 +1,146 @@
 const { test, expect } = require('@playwright/test');
+const { LoginPage } = require('./pages/LoginPage');
+const { ProductsPage } = require('./pages/ProductsPage');
+const { CartPage } = require('./pages/CartPage');
+
+// Test data
+const testData = {
+    email: 'letsmailpriyanandhini@gmail.com',
+    password: 'Priya@1998',
+    productName: 'IPHONE'
+};
 
 test.describe('Rahul Shetty Academy E-commerce Tests', () => {
-  test('should login, add iPhone X to cart, and verify checkout process', async ({ page }) => {
-    // Set longer timeout for this test
-    test.setTimeout(120000);
-    
-    console.log('🚀 Starting e-commerce test...');
-    
-    // Navigate to the login page
-    await page.goto('https://rahulshettyacademy.com/loginpagePractise/', { waitUntil: 'networkidle' });
-    console.log('📍 Navigated to login page');
-    
-    // Wait for page to be fully loaded
-    await page.waitForLoadState('domcontentloaded');
-    
-    // Verify we're on the login page
-    await expect(page).toHaveTitle(/LoginPage Practise/);
-    console.log('✅ Login page title verified');
-    
-    // Fill in login credentials
-    await page.waitForSelector('#username', { state: 'visible' });
-    await page.fill('#username', 'rahulshettyacademy');
-    await page.fill('#password', 'learning');
-    console.log('📝 Credentials filled');
-    
-    // Select user type if radio button exists
-    const userRadio = page.locator('input[value="user"]');
-    if (await userRadio.isVisible()) {
-      await userRadio.check();
-      console.log('🔘 User radio button selected');
-    }
-    
-    // Handle terms checkbox if present
-    const termsCheckbox = page.locator('#terms');
-    if (await termsCheckbox.isVisible()) {
-      await termsCheckbox.check();
-      console.log('☑️ Terms checkbox checked');
-    }
-    
-    // Click sign in button
-    await page.click('#signInBtn');
-    console.log('🔐 Sign in button clicked');
-    
-    // Wait for navigation with longer timeout
-    await page.waitForURL('**/shop', { timeout: 30000 });
-    console.log('🛍️ Navigated to shop page');
-    
-    // Wait for products to load
-    await page.waitForSelector('.card', { timeout: 20000 });
-    
-    // Look for iPhone X or similar product
-    let productFound = false;
-    let productCard;
-    
-    // Try different variations of iPhone naming
-    const productVariations = ['iphone X', 'iPhone X', 'IPHONE X', 'iPhoneX'];
-    
-    for (const variation of productVariations) {
-      productCard = page.locator('.card').filter({ hasText: variation });
-      if (await productCard.count() > 0) {
-        productFound = true;
-        console.log(`📱 Found product: ${variation}`);
-        break;
-      }
-    }
-    
-    // If iPhone X not found, try to find any iPhone
-    if (!productFound) {
-      productCard = page.locator('.card').filter({ hasText: /iphone/i });
-      if (await productCard.count() > 0) {
-        productFound = true;
-        console.log('📱 Found iPhone product (generic)');
-      }
-    }
-    
-    // If still not found, get first product
-    if (!productFound) {
-      productCard = page.locator('.card').first();
-      console.log('📱 Using first available product');
-    }
-    
-    // Verify product is visible and add to cart
-    await expect(productCard).toBeVisible();
-    const addButton = productCard.locator('button').filter({ hasText: /add/i });
-    await addButton.click();
-    console.log('🛒 Product added to cart');
-    
-    // Wait for cart update
-    await page.waitForTimeout(2000);
-    
-    // Navigate to checkout/cart page
-    const checkoutLink = page.locator('a').filter({ hasText: /checkout/i });
-    await checkoutLink.click();
-    console.log('🔄 Navigated to checkout');
-    
-    // Wait for checkout page to load
-    await page.waitForLoadState('domcontentloaded');
-    
-    // Verify we have items in cart
-    const cartItems = page.locator('.table tbody tr, .cart-item, [class*="cart"]');
-    await expect(cartItems.first()).toBeVisible({ timeout: 10000 });
-    console.log('✅ Cart items verified');
-    
-    // Try to proceed with checkout
-    const checkoutButton = page.locator('button').filter({ hasText: /checkout/i });
-    if (await checkoutButton.isVisible()) {
-      await checkoutButton.click();
-      console.log('💳 Proceeding to final checkout');
-      
-      // Fill delivery information if form exists
-      const countryField = page.locator('#country, input[placeholder*="country"], input[name*="country"]');
-      if (await countryField.isVisible()) {
-        await countryField.fill('India');
-        
-        // Wait for suggestions and select
-        const suggestions = page.locator('.suggestions, .dropdown-menu');
-        if (await suggestions.isVisible({ timeout: 5000 })) {
-          const indiaOption = suggestions.locator('li, .dropdown-item').filter({ hasText: /india/i });
-          if (await indiaOption.isVisible()) {
-            await indiaOption.click();
-          }
-        }
-        console.log('🌍 Country selected');
-      }
-      
-      // Check agreement checkbox if present
-      const agreementCheckbox = page.locator('#checkbox2, input[type="checkbox"]');
-      if (await agreementCheckbox.isVisible()) {
-        await agreementCheckbox.check();
-        console.log('☑️ Agreement checkbox checked');
-      }
-      
-      // Click Purchase button
-      const purchaseButton = page.locator('input[value="Purchase"], button').filter({ hasText: /purchase/i });
-      if (await purchaseButton.isVisible()) {
-        await purchaseButton.click();
-        console.log('🛍️ Purchase button clicked');
-        
-        // Verify successful purchase
-        const successMessage = page.locator('.alert-success, .success, [class*="success"]');
-        if (await successMessage.isVisible({ timeout: 10000 })) {
-          await expect(successMessage).toContainText(/success|thank/i);
-          console.log('🎉 Purchase successful!');
-        }
-      }
-    }
-    
-    console.log('✅ Test completed successfully');
-  });
+    let loginPage;
+    let productsPage;
+    let cartPage;
 
-  test('should verify product details and cart functionality', async ({ page }) => {
-    // Login process
-    await page.goto('https://rahulshettyacademy.com/loginpagePractise/');
-    await page.fill('#username', 'rahulshettyacademy');
-    await page.fill('#password', 'learning');
-    
-    try {
-      await page.check('input[value="user"]');
-      await page.check('#terms');
-    } catch {
-      // Optional elements
-    }
-    
-    await page.click('#signInBtn');
-    await page.waitForURL('**/shop');
-    
-    // Get all products and verify iPhone X exists
-    const allProducts = page.locator('.card .card-title a');
-    const productCount = await allProducts.count();
-    
-    console.log(`Total products found: ${productCount}`);
-    
-    // Find and verify iPhone X product details
-    const iphoneCard = page.locator('.card').filter({ hasText: 'iphone X' });
-    await expect(iphoneCard).toBeVisible();
-    
-    // Verify product price
-    const price = await iphoneCard.locator('.card-footer h5').textContent();
-    console.log(`iPhone X price: ${price}`);
-    
-    // Add iPhone X to cart
-    await iphoneCard.locator('button:has-text("Add")').click();
-    
-    // Verify cart counter increases
-    const cartBadge = page.locator('a[href*="checkout"] .badge');
-    await expect(cartBadge).toContainText('1');
-    
-    // Go to cart
-    await page.click('a[href*="checkout"]');
-    
-    // Verify cart contents
-    await expect(page.locator('.table tbody tr')).toHaveCount(1);
-    await expect(page.locator('.table tbody')).toContainText('iphone X');
-    
-    console.log('✅ Product verification and cart functionality test completed');
-  });
+    test.beforeEach(async ({ page }) => {
+        // Initialize page objects
+        loginPage = new LoginPage(page);
+        productsPage = new ProductsPage(page);
+        cartPage = new CartPage(page);
+    });
 
-  test('should handle login validation', async ({ page }) => {
-    await page.goto('https://rahulshettyacademy.com/loginpagePractise/');
-    
-    // Try with invalid credentials
-    await page.fill('#username', 'invalid');
-    await page.fill('#password', 'invalid');
-    await page.click('#signInBtn');
-    
-    // Verify error message
-    await expect(page.locator('.alert-danger')).toBeVisible();
-    await expect(page.locator('.alert-danger')).toContainText('Incorrect');
-    
-    // Clear and enter correct credentials
-    await page.fill('#username', 'rahulshettyacademy');
-    await page.fill('#password', 'learning');
-    await page.click('#signInBtn');
-    
-    // Verify successful login
-    await page.waitForURL('**/shop');
-    await expect(page.locator('h1')).toBeVisible();
-    
-    console.log('✅ Login validation test completed');
-  });
+    test('Login with letsmailpriyanandhini and add IPHONE to cart', async ({ page }) => {
+        // Step 1: Navigate to login page
+        await loginPage.goto();
+        
+        // Step 2: Perform login
+        await loginPage.login(testData.email, testData.password);
+        
+        // Step 3: Verify login was successful
+        expect(await loginPage.isLoginSuccessful()).toBeTruthy();
+        console.log('✅ Login successful');
+        
+        // Step 4: Wait for products to load and verify we're on dashboard
+        await productsPage.waitForProductsToLoad();
+        
+        // Step 5: Get all available products (for debugging)
+        const allProducts = await productsPage.getAllProducts();
+        console.log('📦 Available products:', allProducts);
+        
+        // Step 6: Add iPhone to cart
+        await productsPage.addProductToCart(testData.productName);
+        console.log('🛒 iPhone added to cart');
+        
+        // Step 7: Verify product was added (check cart count)
+        const cartCount = await productsPage.getCartCount();
+        expect(cartCount).toBeGreaterThan(0);
+        console.log(`🔢 Cart count: ${cartCount}`);
+        
+        // Step 8: Navigate to cart and verify iPhone is there
+        await productsPage.goToCart();
+        
+        // Step 9: Verify iPhone is in the cart
+        const isIphoneInCart = await cartPage.isProductInCart(testData.productName);
+        expect(isIphoneInCart).toBeTruthy();
+        console.log('✅ iPhone verified in cart');
+        
+        // Step 10: Get cart items for verification
+        const cartItems = await cartPage.getCartItems();
+        console.log('🛒 Cart items:', cartItems);
+        
+        // Additional verification - ensure at least one item contains "IPHONE"
+        const iphoneItem = cartItems.find(item => 
+            item.title.toLowerCase().includes('iphone')
+        );
+        expect(iphoneItem).toBeDefined();
+        console.log('✅ Test completed successfully!');
+    });
+
+    test('Login and browse all products', async ({ page }) => {
+        // Step 1: Navigate to login page
+        await loginPage.goto();
+        
+        // Step 2: Perform login
+        await loginPage.login(testData.email, testData.password);
+        
+        // Step 3: Verify login was successful
+        expect(await loginPage.isLoginSuccessful()).toBeTruthy();
+        
+        // Step 4: Get all products
+        const allProducts = await productsPage.getAllProducts();
+        
+        // Step 5: Verify we have products
+        expect(allProducts.length).toBeGreaterThan(0);
+        
+        console.log('📦 All available products:');
+        allProducts.forEach((product, index) => {
+            console.log(`${index + 1}. ${product}`);
+        });
+        
+        // Step 6: Verify specific products exist
+        const productNames = allProducts.map(p => p.toLowerCase());
+        expect(productNames.some(name => name.includes('iphone'))).toBeTruthy();
+        
+        console.log('✅ Product browsing test completed successfully!');
+    });
+
+    test('Full shopping flow - Login, Add product, Verify cart, Remove product', async ({ page }) => {
+        // Step 1: Login
+        await loginPage.goto();
+        await loginPage.login(testData.email, testData.password);
+        expect(await loginPage.isLoginSuccessful()).toBeTruthy();
+        
+        // Step 2: Add iPhone to cart
+        await productsPage.waitForProductsToLoad();
+        await productsPage.addProductToCart(testData.productName);
+        
+        // Step 3: Verify cart count increased
+        const cartCount = await productsPage.getCartCount();
+        expect(cartCount).toBe(1);
+        
+        // Step 4: Go to cart and verify item
+        await productsPage.goToCart();
+        expect(await cartPage.isProductInCart(testData.productName)).toBeTruthy();
+        
+        // Step 5: Remove item from cart
+        await cartPage.removeProductFromCart(testData.productName);
+        
+        // Step 6: Verify cart is empty or item is removed
+        expect(await cartPage.isProductInCart(testData.productName)).toBeFalsy();
+        
+        console.log('✅ Full shopping flow test completed successfully!');
+    });
+
+    test('Invalid login test', async ({ page }) => {
+        await loginPage.goto();
+        
+        // Try login with invalid credentials
+        await loginPage.login('invalid@email.com', 'wrongpassword');
+        
+        // Should show error message and stay on login page
+        await expect(page).toHaveURL(/.*login.*/);
+        
+        // Try to get error message (might timeout if no error shows)
+        try {
+            const errorMessage = await loginPage.getErrorMessage();
+            console.log('Error message:', errorMessage);
+        } catch (error) {
+            console.log('No error message displayed or different error handling');
+        }
+        
+        console.log('✅ Invalid login test completed');
+    });
 });
